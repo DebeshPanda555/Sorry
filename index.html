@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Stuti</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Pacifico&family=Quicksand:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            overflow-x: hidden;
+            /* Initial dark state for the 'hurt' phase */
+            background-color: #2d3748;
+            transition: background 2s ease;
+        }
+
+        body.love-mode {
+            background: linear-gradient(135deg, #ffe6ea 0%, #ffcdd2 100%);
+        }
+
+        /* --- Fonts --- */
+        .font-romantic { font-family: 'Dancing Script', cursive; }
+        .font-playful { font-family: 'Pacifico', cursive; }
+
+        /* --- The Wall Game Styles --- */
+        #wall-container {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(45, 55, 72, 0.95);
+            transition: opacity 1s ease;
+        }
+
+        .brick-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            max-width: 350px;
+            width: 100%;
+        }
+
+        .brick {
+            height: 80px;
+            background: linear-gradient(to bottom right, #4a5568, #2d3748);
+            border: 2px solid #718096;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #a0aec0;
+        }
+
+        .brick:hover { transform: scale(0.98); background: #4a5568; }
+        .brick.broken {
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.5) rotate(15deg);
+        }
+
+        .narrative-text {
+            min-height: 60px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #e2e8f0;
+            font-style: italic;
+            font-size: 1.1rem;
+            transition: opacity 0.5s;
+        }
+
+        /* --- Original Romantic Styles (Initially Hidden) --- */
+        #love-content {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 2s ease;
+        }
+
+        .show-love {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+
+        /* Floating Hearts Background */
+        .heart-bg {
+            position: fixed;
+            color: rgba(255, 60, 100, 0.2);
+            font-size: 20px;
+            user-select: none;
+            z-index: 0;
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0.5); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+        }
+
+        /* Animations */
+        .pulse-text { animation: heartbeat 1.5s infinite; }
+        @keyframes heartbeat {
+            0% { transform: scale(1); } 25% { transform: scale(1.1); }
+            40% { transform: scale(1); } 60% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: explode 1s ease-out forwards;
+            z-index: 50;
+        }
+        @keyframes explode {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+
+        /* --- HUG ANIMATION STYLES --- */
+        .hug-emoji {
+            font-size: 100px;
+            animation: hugBounce 2s infinite ease-in-out;
+        }
+        @keyframes hugBounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        .warm-glow {
+            box-shadow: 0 0 50px 20px rgba(255, 182, 193, 0.8);
+            background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,228,233,0.4) 70%);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center relative">
+
+    <!-- PHASE 1: The Wall (Game) -->
+    <div id="wall-container">
+        <div class="mb-6 px-6 text-center">
+            <h2 class="text-2xl font-bold text-gray-300 mb-2">I built a wall...</h2>
+            <p class="text-gray-400 text-sm">Tap the bricks to break the silence.</p>
+        </div>
+        
+        <div id="narrative-display" class="narrative-text px-4 max-w-sm">
+            <!-- Text appears here as bricks break -->
+            ...
+        </div>
+
+        <div class="brick-grid" id="grid">
+            <!-- Bricks injected by JS -->
+        </div>
+    </div>
+
+
+    <!-- PHASE 2: The Love (Original Content) -->
+    <div id="bg-hearts" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <main id="love-content" class="z-10 text-center px-4 w-full max-w-md">
+        
+        <div class="mb-8">
+            <h1 class="text-5xl md:text-6xl font-romantic text-rose-600 drop-shadow-sm">
+                Stuti...
+            </h1>
+        </div>
+
+        <div id="main-card" class="glass-card rounded-3xl p-8 shadow-xl transition-all duration-500 hover:shadow-2xl relative overflow-hidden">
+            
+            <!-- Section A: Love Messages (Initial) -->
+            <div id="love-section" class="transition-opacity duration-500">
+                <div class="mb-6">
+                    <h2 class="text-4xl font-playful text-rose-500 pulse-text">
+                        I Still Love You ❤️
+                    </h2>
+                </div>
+
+                <div class="h-24 flex items-center justify-center">
+                    <p id="message-box" class="text-xl text-gray-700 font-medium italic transition-opacity duration-500 opacity-100">
+                        "Even when I'm silent, my heart speaks your name."
+                    </p>
+                </div>
+
+                <button onclick="showApologySection()" class="love-btn mt-6 bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 px-8 rounded-full text-lg w-full transition duration-300 shadow-lg transform hover:scale-105">
+                    Forgive & Accept Love 💌
+                </button>
+            </div>
+
+            <!-- Section B: The Promise/Apology (Hidden) -->
+            <div id="apology-section" class="hidden opacity-0 transition-opacity duration-500 flex flex-col items-center">
+                <h3 class="text-2xl font-playful text-rose-600 mb-4">One Last Thing...</h3>
+                <p class="text-gray-600 mb-4 text-sm">To heal us completely, please promise me.</p>
+                
+                <input type="text" id="promise-input" 
+                    placeholder="Type: Sorry, I won't repeat again" 
+                    class="w-full p-3 border-2 border-rose-200 rounded-lg mb-2 focus:outline-none focus:border-rose-500 text-center text-gray-700"
+                    autocomplete="off">
+                
+                <p id="error-msg" class="text-red-400 text-xs h-4 mb-4 opacity-0 transition-opacity">Please type the promise correctly ❤️</p>
+
+                <button onclick="checkPromise()" class="bg-rose-500 hover:bg-rose-600 text-white font-bold py-2 px-8 rounded-full w-full transition">
+                    Seal with a Hug
+                </button>
+            </div>
+
+            <!-- Section C: The Hug (Hidden) -->
+            <div id="hug-section" class="hidden opacity-0 transition-opacity duration-1000 flex flex-col items-center justify-center absolute inset-0 bg-white/90 z-20">
+                <div class="hug-emoji mb-4">🤗</div>
+                <h2 class="text-3xl font-romantic text-rose-600 font-bold">Big Warm Hug!</h2>
+                <p class="text-gray-500 mt-2">I love you, Stuti.</p>
+            </div>
+
+        </div>
+
+        <div class="mt-12">
+            <p class="text-rose-800 font-semibold">Forever & Always</p>
+        </div>
+    </main>
+
+    <script>
+        // --- CONFIGURATION ---
+        const wallMessages = [
+            "I didn't reply because I was hurting.",
+            "Your words cut deeper than you knew.",
+            "I needed to protect my heart.",
+            "Silence was my only shield.",
+            "I was afraid of getting hurt again.",
+            "But staying away felt wrong.",
+            "I missed you every second.",
+            "My love is stronger than the pain.",
+            "Let's start over."
+        ];
+
+        let bricksRemaining = 9;
+        const grid = document.getElementById('grid');
+        const narrative = document.getElementById('narrative-display');
+        const wallContainer = document.getElementById('wall-container');
+        const loveContent = document.getElementById('love-content');
+        const body = document.body;
+
+        // --- INIT WALL GAME ---
+        function initGame() {
+            for(let i=0; i<9; i++) {
+                const brick = document.createElement('div');
+                brick.classList.add('brick');
+                brick.innerText = '🧱';
+                brick.onclick = () => breakBrick(brick, i);
+                grid.appendChild(brick);
+            }
+        }
+
+        function breakBrick(element, index) {
+            if(element.classList.contains('broken')) return;
+
+            // Break visual
+            element.classList.add('broken');
+            element.innerHTML = '💔'; // Temporary break icon
+            bricksRemaining--;
+
+            // Show narrative text
+            narrative.style.opacity = 0;
+            setTimeout(() => {
+                narrative.innerText = wallMessages[index] || "I miss you.";
+                narrative.style.opacity = 1;
+            }, 200);
+
+            // Check win condition
+            if(bricksRemaining === 0) {
+                setTimeout(revealLove, 2000); // Wait a bit after last brick
+            }
+        }
+
+        function revealLove() {
+            // Fade out wall
+            wallContainer.style.opacity = 0;
+            
+            // Change Body Background
+            body.classList.add('love-mode');
+
+            setTimeout(() => {
+                wallContainer.style.display = 'none';
+                
+                // Reveal Love Content
+                loveContent.classList.add('show-love');
+                
+                // Start Hearts
+                createFloatingHearts();
+                startMessageRotation();
+                
+            }, 1000);
+        }
+
+        // --- LOVE PHASE LOGIC ---
+        
+        // 1. Floating Hearts
+        function createFloatingHearts() {
+            const container = document.getElementById('bg-hearts');
+            const heartCount = 20; 
+
+            for (let i = 0; i < heartCount; i++) {
+                const heart = document.createElement('div');
+                heart.classList.add('heart-bg');
+                heart.innerHTML = ['❤️', '💖', '💕', '🌸'][Math.floor(Math.random() * 4)];
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                heart.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(heart);
+            }
+        }
+
+        // 2. Rotating Messages
+        const loveMessages = [
+            "No more silence.",
+            "Stuti, you are my everything.",
+            "Let's heal together.",
+            "Thinking of you makes me happy.",
+            "You are beautiful inside and out."
+        ];
+        
+        let msgIndex = 0;
+        const messageBox = document.getElementById('message-box');
+        let msgInterval;
+
+        function startMessageRotation() {
+            msgInterval = setInterval(() => {
+                messageBox.style.opacity = '0';
+                setTimeout(() => {
+                    msgIndex = (msgIndex + 1) % loveMessages.length;
+                    messageBox.innerText = `"${loveMessages[msgIndex]}"`;
+                    messageBox.style.opacity = '1';
+                }, 500);
+            }, 4000);
+        }
+
+        // 3. Transition to Apology Section
+        function showApologySection() {
+            const loveSection = document.getElementById('love-section');
+            const apologySection = document.getElementById('apology-section');
+            
+            // Stop rotating messages to focus attention
+            clearInterval(msgInterval);
+
+            // Hide Love Section
+            loveSection.style.opacity = '0';
+            setTimeout(() => {
+                loveSection.classList.add('hidden');
+                
+                // Show Apology Section
+                apologySection.classList.remove('hidden');
+                // Slight delay to allow display:block to apply before opacity
+                setTimeout(() => {
+                    apologySection.style.opacity = '1';
+                }, 50);
+            }, 500);
+        }
+
+        // 4. Check Promise Logic
+        function checkPromise() {
+            const input = document.getElementById('promise-input');
+            const errorMsg = document.getElementById('error-msg');
+            const val = input.value.toLowerCase();
+
+            // Check for keywords "sorry" AND "repeat" to ensure she writes the phrase
+            // Flexible enough to accept "Sorry i wont repeat again" or "sorry, i won't repeat"
+            if (val.includes('sorry') && (val.includes('repeat') || val.includes('again'))) {
+                // Success
+                errorMsg.style.opacity = '0';
+                giveBigHug();
+            } else {
+                // Error
+                errorMsg.style.opacity = '1';
+                input.classList.add('border-red-400');
+                setTimeout(() => input.classList.remove('border-red-400'), 1000);
+            }
+        }
+
+        // 5. Final Hug
+        function giveBigHug() {
+            const apologySection = document.getElementById('apology-section');
+            const hugSection = document.getElementById('hug-section');
+            const card = document.getElementById('main-card');
+
+            // Hide input section
+            apologySection.style.opacity = '0';
+            
+            setTimeout(() => {
+                apologySection.classList.add('hidden');
+                
+                // Show Hug Section
+                hugSection.classList.remove('hidden');
+                card.classList.add('warm-glow'); // Add the warm glow effect to the card
+                
+                setTimeout(() => {
+                    hugSection.style.opacity = '1';
+                    
+                    // Explosion of extra hearts for celebration
+                    for(let i=0; i<50; i++) {
+                        setTimeout(() => createParticle(window.innerWidth/2, window.innerHeight/2), i * 20);
+                    }
+
+                }, 50);
+            }, 500);
+        }
+
+        function createParticle(x, y) {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
+            particle.innerHTML = '🧸'; // Teddy bears or hearts
+            particle.style.fontSize = Math.random() * 20 + 10 + 'px';
+            const angle = Math.random() * Math.PI * 2;
+            const velocity = Math.random() * 150 + 50;
+            particle.style.setProperty('--tx', Math.cos(angle) * velocity + 'px');
+            particle.style.setProperty('--ty', Math.sin(angle) * velocity + 'px');
+            particle.style.left = x + 'px';
+            particle.style.top = y + 'px';
+            document.body.appendChild(particle);
+            setTimeout(() => particle.remove(), 1000);
+        }
+
+        // Start
+        initGame();
+
+    </script>
+</body>
+</html>
